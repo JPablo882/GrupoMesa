@@ -218,7 +218,7 @@ export class AvancesComponent implements OnInit {
       return ruta;
     }
     const cleanRuta = ruta.startsWith('/') ? ruta.substring(1) : ruta;
-    return `http://127.0.0.1:8000/${cleanRuta}`;
+    return `http://35.171.2.199:8000/${cleanRuta}`;
   }
 
   verFotoCompleta(url: string) {

@@ -1,7 +1,7 @@
 import urllib.request
 import json
 
-base_url = "http://127.0.0.1:8000/ia/preguntar-contexto"
+base_url = "http://35.171.2.199:8000/ia/preguntar-contexto"
 headers = {
     "Content-Type": "application/json",
     "X-Empresa-Id": "1",

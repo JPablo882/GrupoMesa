@@ -4,7 +4,7 @@ import json
 
 def test_api():
     try:
-        url = "http://127.0.0.1:8000/"
+        url = "http://35.171.2.199:8000/"
         print(f"Connecting to {url}...")
         with urllib.request.urlopen(url, timeout=3) as r:
             print(f"Status: {r.getcode()}")

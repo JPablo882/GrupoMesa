@@ -1,8 +1,8 @@
 import urllib.request
 
-base_url = "http://127.0.0.1:8000/ia/preguntar-contexto"
+base_url = "http://35.171.2.199:8000/ia/preguntar-contexto"
 headers = {
-    "Origin": "http://localhost:4200",
+    "Origin": "http://35.171.2.199:4200",
     "Access-Control-Request-Method": "POST",
     "Access-Control-Request-Headers": "content-type,x-empresa-id,x-usuario-id"
 }

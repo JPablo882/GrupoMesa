@@ -81,7 +81,7 @@ def solicitar_recuperacion(
 
     reset_password_url = os.getenv(
         "RESET_PASSWORD_FRONTEND_URL",
-        "http://localhost:4200/reset-password"
+        "http://35.171.2.199:4200/reset-password"
     )
 
     link_recuperacion = f"{reset_password_url}?token={token}&empresa_id={x_empresa_id}"
