@@ -1,0 +1,232 @@
+<div class="contabilidad-container">
+  <!-- Encabezado de la página -->
+  <div class="page-header">
+    <div class="header-info">
+      <h1>Registro de Contabilidad</h1>
+      <p class="subtitle">Gestiona ingresos de proyectos y egresos de sueldos de empleados de RRHH</p>
+    </div>
+  </div>
+
+  <!-- Alertas de éxito y error -->
+  <div class="alert alert-success" *ngIf="mensajeExito">
+    <span class="icon">✓</span>
+    <span class="message">{{ mensajeExito }}</span>
+  </div>
+  <div class="alert alert-danger" *ngIf="mensajeError">
+    <span class="icon">✗</span>
+    <span class="message">{{ mensajeError }}</span>
+  </div>
+
+  <!-- Tarjetas de Resumen Financiero (Estadísticas) -->
+  <div class="metrics-grid">
+    <!-- Tarjeta de Ingresos -->
+    <div class="metric-card income">
+      <div class="card-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="19" x2="12" y2="5"></line>
+          <polyline points="5 12 12 5 19 12"></polyline>
+        </svg>
+      </div>
+      <div class="card-details">
+        <span class="label">Ingresos Totales</span>
+        <span class="value">{{ totalIngresos | number:'1.2-2' }} Bs.</span>
+      </div>
+    </div>
+
+    <!-- Tarjeta de Egresos -->
+    <div class="metric-card expense">
+      <div class="card-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <polyline points="19 12 12 19 5 12"></polyline>
+        </svg>
+      </div>
+      <div class="card-details">
+        <span class="label">Egresos Totales</span>
+        <span class="value">{{ totalEgresos | number:'1.2-2' }} Bs.</span>
+      </div>
+    </div>
+
+    <!-- Tarjeta de Balance Neto -->
+    <div class="metric-card balance" [ngClass]="{'positive': balanceNeto >= 0, 'negative': balanceNeto < 0}">
+      <div class="card-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="16"></line>
+          <line x1="8" y1="12" x2="16" y2="12"></line>
+        </svg>
+      </div>
+      <div class="card-details">
+        <span class="label">Balance Neto</span>
+        <span class="value">{{ balanceNeto | number:'1.2-2' }} Bs.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Selector de Pestañas (Tabs) -->
+  <div class="tabs-nav">
+    <button class="tab-btn" [class.active]="activeTab === 'registro'" (click)="activeTab = 'registro'">
+      Registrar Movimientos
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'historial'" (click)="activeTab = 'historial'">
+      Historial y Consultas
+    </button>
+  </div>
+
+  <!-- CONTENIDO DE LA PESTAÑA: REGISTRO -->
+  <div class="tab-content" *ngIf="activeTab === 'registro'">
+    <div class="forms-container">
+      
+      <!-- FORMULARIO DE INGRESO (VINCULADO A PROYECTO) -->
+      <div class="form-card card-ingreso">
+        <div class="card-header">
+          <span class="badge badge-ingreso">Ingreso</span>
+          <h3>Ingreso de Proyecto</h3>
+        </div>
+        <form (ngSubmit)="registrarIngreso()" #ingresoForm="ngForm">
+          <div class="form-group">
+            <label for="id_proyecto">Seleccionar Proyecto <span class="required">*</span></label>
+            <select id="id_proyecto" name="id_proyecto" [(ngModel)]="ingresoData.id_proyecto" (change)="onProyectoChange()" required>
+              <option value="" disabled>-- Elige un Proyecto --</option>
+              <option *ngFor="let p of proyectos" [value]="p.id_proyecto">
+                {{ p.nombre }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="monto_ingreso">Monto de Ingreso (Bs.) <span class="required">*</span></label>
+            <input type="number" id="monto_ingreso" name="monto_ingreso" [(ngModel)]="ingresoData.monto" placeholder="Ej. 150000" min="0.01" step="0.01" required>
+          </div>
+
+          <div class="form-group">
+            <label for="fecha_ingreso">Fecha <span class="required">*</span></label>
+            <input type="date" id="fecha_ingreso" name="fecha_ingreso" [(ngModel)]="ingresoData.fecha" required>
+          </div>
+
+          <div class="form-group">
+            <label for="descripcion_ingreso">Descripción</label>
+            <textarea id="descripcion_ingreso" name="descripcion_ingreso" [(ngModel)]="ingresoData.descripcion" placeholder="Detalle adicional del ingreso..." rows="3"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-submit-ingreso" [disabled]="!ingresoForm.form.valid || cargando">
+            <span>Registrar Ingreso</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- FORMULARIO DE EGRESO (VINCULADO A SUELDO DE TRABAJADOR RRHH) -->
+      <div class="form-card card-egreso">
+        <div class="card-header">
+          <span class="badge badge-egreso">Egreso</span>
+          <h3>Egreso por Sueldo de Personal</h3>
+        </div>
+        <form (ngSubmit)="registrarEgreso()" #egresoForm="ngForm">
+          <div class="form-group">
+            <label for="id_empleado">Seleccionar Trabajador <span class="required">*</span></label>
+            <select id="id_empleado" name="id_empleado" [(ngModel)]="egresoData.id_empleado" (change)="onEmpleadoChange()" required>
+              <option value="" disabled>-- Elige un Empleado --</option>
+              <option *ngFor="let e of empleados" [value]="e.id_empleados">
+                {{ e.nombre }} - {{ e.cargo }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="monto_egreso">Monto de Sueldo / Pago (Bs.) <span class="required">*</span></label>
+            <div class="input-helper-container">
+              <input type="number" id="monto_egreso" name="monto_egreso" [(ngModel)]="egresoData.monto" placeholder="Ej. 4500" min="0.01" step="0.01" required>
+              <span class="helper-text" *ngIf="egresoData.id_empleado">Monto sugerido por planilla</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="fecha_egreso">Fecha <span class="required">*</span></label>
+            <input type="date" id="fecha_egreso" name="fecha_egreso" [(ngModel)]="egresoData.fecha" required>
+          </div>
+
+          <div class="form-group">
+            <label for="descripcion_egreso">Descripción</label>
+            <textarea id="descripcion_egreso" name="descripcion_egreso" [(ngModel)]="egresoData.descripcion" placeholder="Detalle adicional del pago..." rows="3"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-submit-egreso" [disabled]="!egresoForm.form.valid || cargando">
+            <span>Registrar Egreso</span>
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CONTENIDO DE LA PESTAÑA: HISTORIAL -->
+  <div class="tab-content" *ngIf="activeTab === 'historial'">
+    <div class="historial-card">
+      <div class="historial-header">
+        <h3>Historial de Movimientos</h3>
+        
+        <!-- Filtros Rápidos -->
+        <div class="filters-container">
+          <button class="filter-btn" [class.active]="filtroHistorial === 'todos'" (click)="filtroHistorial = 'todos'">
+            Todos
+          </button>
+          <button class="filter-btn text-success" [class.active]="filtroHistorial === 'ingresos'" (click)="filtroHistorial = 'ingresos'">
+            Ingresos
+          </button>
+          <button class="filter-btn text-danger" [class.active]="filtroHistorial === 'egresos'" (click)="filtroHistorial = 'egresos'">
+            Egresos
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabla de Transacciones -->
+      <div class="table-responsive">
+        <table class="table-contable">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Tipo</th>
+              <th>Categoría</th>
+              <th>Asociado a / Proyecto</th>
+              <th>Descripción</th>
+              <th class="text-right">Monto</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let m of movimientosFiltrados" [class.row-ingreso]="(m.tipo_movimiento || '').toLowerCase() === 'ingreso'" [class.row-egreso]="(m.tipo_movimiento || '').toLowerCase() === 'egreso'">
+              <td>{{ m.fecha | date:'dd/MM/yyyy' }}</td>
+              <td>
+                <span class="table-badge" [ngClass]="{'badge-ing': (m.tipo_movimiento || '').toLowerCase() === 'ingreso', 'badge-egr': (m.tipo_movimiento || '').toLowerCase() === 'egreso'}">
+                  {{ m.tipo_movimiento }}
+                </span>
+              </td>
+              <td>{{ m.categoria }}</td>
+              <td>
+                <span *ngIf="m.id_proyecto">
+                  📂 {{ getNombreProyecto(m.id_proyecto) }}
+                </span>
+                <span *ngIf="!m.id_proyecto" class="text-muted">
+                  --
+                </span>
+              </td>
+              <td class="cell-desc">{{ m.descripcion }}</td>
+              <td class="text-right font-semibold" [ngClass]="{'text-success': (m.tipo_movimiento || '').toLowerCase() === 'ingreso', 'text-danger': (m.tipo_movimiento || '').toLowerCase() === 'egreso'}">
+                <span *ngIf="(m.tipo_movimiento || '').toLowerCase() === 'ingreso'">+</span>
+                <span *ngIf="(m.tipo_movimiento || '').toLowerCase() === 'egreso'">-</span>
+                {{ m.monto | number:'1.2-2' }} Bs.
+              </td>
+            </tr>
+            <tr *ngIf="movimientosFiltrados.length === 0">
+              <td colspan="6" class="text-center no-data">
+                <div class="empty-state">
+                  <span class="icon">📭</span>
+                  <p>No se encontraron movimientos registrados para este filtro.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

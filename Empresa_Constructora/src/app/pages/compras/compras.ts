@@ -15,6 +15,7 @@ import { ApiService } from '../../services/api';
 })
 export class ComprasComponent implements OnInit {
 
+  // Variables para compras tradicionales
   proveedor = {
     nombre: '',
     contacto: ''
@@ -45,6 +46,27 @@ export class ComprasComponent implements OnInit {
   materiales: any[] = [];
   detallesCompra: any[] = [];
 
+  // Variables para compras/facturación con IA
+  tabActiva: string = 'manual';
+  clientes: any[] = [];
+  proyectos: any[] = [];
+  proyectosFiltrados: any[] = [];
+  clienteSeleccionado: string = '';
+  proyectoSeleccionado: any = null;
+  cargandoIa: boolean = false;
+  facturaAnalizada: boolean = false;
+  archivoFactura: File | null = null;
+  proveedorNuevoNombre: string = '';
+  crearProveedorNuevo: boolean = false;
+  facturaExtraida: any = {
+    proveedor: '',
+    id_proveedor_sugerido: '',
+    nit: '',
+    fecha: '',
+    total: 0,
+    detalles: []
+  };
+
   constructor(private api: ApiService){}
 
   ngOnInit(): void {
@@ -52,6 +74,7 @@ export class ComprasComponent implements OnInit {
     this.cargarCompras();
     this.cargarMateriales();
     this.cargarDetallesCompra();
+    this.cargarClientesYProyectos();
   }
 
   cargarProveedores(){
@@ -377,6 +400,137 @@ export class ComprasComponent implements OnInit {
       </html>
     `);
     printWindow.document.close();
+  }
+
+  // ===== MÉTODOS DE COMPRAS CON IA =====
+  cargarClientesYProyectos() {
+    this.api.obtenerProyectosConEstadoFinanciero().subscribe({
+      next: (proys: any[]) => {
+        this.proyectos = proys || [];
+        // Obtener la lista única de nombres de clientes
+        const clientesSet = new Set(this.proyectos.map(p => p.cliente).filter(c => c));
+        this.clientes = Array.from(clientesSet);
+      },
+      error: (err) => console.error('Error al cargar proyectos para IA:', err)
+    });
+  }
+
+  onClienteSeleccionadoChange() {
+    this.proyectoSeleccionado = null;
+    this.facturaAnalizada = false;
+    if (this.clienteSeleccionado) {
+      this.proyectosFiltrados = this.proyectos.filter(p => p.cliente === this.clienteSeleccionado);
+    } else {
+      this.proyectosFiltrados = [];
+    }
+  }
+
+  onFileSelected(event: any) {
+    if (event.target.files && event.target.files.length > 0) {
+      this.archivoFactura = event.target.files[0];
+      this.facturaAnalizada = false;
+    }
+  }
+
+  analizarFacturaConIa() {
+    if (!this.proyectoSeleccionado) {
+      alert('Por favor selecciona un proyecto/obra.');
+      return;
+    }
+    if (!this.archivoFactura) {
+      alert('Por favor selecciona el archivo de la factura (Foto o PDF).');
+      return;
+    }
+    this.cargandoIa = true;
+    this.facturaAnalizada = false;
+
+    this.api.extraerFacturaObra(this.proyectoSeleccionado.id_proyecto, this.archivoFactura).subscribe({
+      next: (resp: any) => {
+        this.cargandoIa = false;
+        this.facturaAnalizada = true;
+        this.facturaExtraida = {
+          proveedor: resp.proveedor || '',
+          id_proveedor_sugerido: resp.id_proveedor_sugerido || '',
+          nit: resp.nit || '',
+          fecha: resp.fecha || '',
+          total: resp.total || 0,
+          detalles: (resp.detalles || []).map((d: any) => ({
+            material: d.material,
+            cantidad: d.cantidad,
+            precio: d.precio,
+            id_material: d.id_material_sugerido || '',
+            nombre_material_sugerido: d.nombre_material_sugerido || '',
+            crearNuevo: !d.id_material_sugerido, // Marcar para crear nuevo si no hay sugerencia
+            nombreNuevo: d.id_material_sugerido ? '' : d.material
+          }))
+        };
+        this.crearProveedorNuevo = !resp.id_proveedor_sugerido;
+        this.proveedorNuevoNombre = resp.id_proveedor_sugerido ? '' : resp.proveedor;
+      },
+      error: (err) => {
+        this.cargandoIa = false;
+        alert('Error al analizar la factura con Gemini IA: ' + (err.error?.detail || err.message));
+      }
+    });
+  }
+
+  confirmarRegistroCompraIa() {
+    if (!this.proyectoSeleccionado) return;
+
+    // Validar proveedor
+    if (this.crearProveedorNuevo && !this.proveedorNuevoNombre) {
+      alert('Por favor ingresa el nombre del nuevo proveedor.');
+      return;
+    }
+    if (!this.crearProveedorNuevo && !this.facturaExtraida.id_proveedor_sugerido) {
+      alert('Por favor selecciona un proveedor existente.');
+      return;
+    }
+
+    // Validar materiales
+    for (let d of this.facturaExtraida.detalles) {
+      if (d.crearNuevo && !d.nombreNuevo) {
+        alert('Por favor ingresa un nombre para el nuevo material: ' + d.material);
+        return;
+      }
+      if (!d.crearNuevo && !d.id_material) {
+        alert('Por favor selecciona un material existente de la lista.');
+        return;
+      }
+    }
+
+    const payload = {
+      id_proyecto: this.proyectoSeleccionado.id_proyecto,
+      id_proveedor: this.crearProveedorNuevo ? null : Number(this.facturaExtraida.id_proveedor_sugerido),
+      nombre_proveedor_nuevo: this.crearProveedorNuevo ? this.proveedorNuevoNombre : null,
+      fecha: this.facturaExtraida.fecha,
+      total: this.facturaExtraida.total,
+      detalles: this.facturaExtraida.detalles.map((d: any) => ({
+        id_material: d.crearNuevo ? null : Number(d.id_material),
+        nombre_material_nuevo: d.crearNuevo ? d.nombreNuevo : null,
+        cantidad: d.cantidad,
+        precio: d.precio
+      }))
+    };
+
+    this.api.confirmarCompraIa(payload).subscribe({
+      next: (resp: any) => {
+        alert('Compra de la obra registrada exitosamente. El stock y caja financiera han sido actualizados.');
+        this.facturaAnalizada = false;
+        this.archivoFactura = null;
+        // Limpiar input file de la UI
+        const fileInput = document.getElementById('facturaFile') as HTMLInputElement;
+        if (fileInput) fileInput.value = '';
+        
+        // Recargar datos
+        this.cargarCompras();
+        this.cargarMateriales();
+        this.cargarProveedores();
+      },
+      error: (err) => {
+        alert('Error al registrar la compra: ' + (err.error?.detail || err.message));
+      }
+    });
   }
 
 }

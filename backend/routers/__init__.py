@@ -19,6 +19,8 @@ from .documentos import router as documentos_router
 from .cotizaciones import router as cotizaciones_router
 from .notificaciones_app import router as notificaciones_app_router
 from .stripe_router import router as stripe_router
+from .ia_compras import router as ia_compras_router
+from .seguridad import routers as seguridad_routers
 
 def incluir_routers(app):
 
@@ -28,6 +30,7 @@ def incluir_routers(app):
             auth_router,
             auth_empresa_router,
             ia_router,
+            ia_compras_router,
             presupuesto_calculo_router,
             reportes_router,
             empresa_saas_router,
@@ -47,6 +50,7 @@ def incluir_routers(app):
         + proyectos_routers
         + empleados_routers
         + casos_uso_routers
+        + seguridad_routers
 
     )
 

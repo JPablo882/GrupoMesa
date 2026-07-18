@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from database import engine
 import models
 from models import BaseDeDatosEmpresa
-from database_empresa import construir_database_url_empresa, crear_tablas_empresa
+from database_empresa import construir_database_url_empresa, crear_tablas_empresa, crear_base_datos_postgres
 
 from routers import incluir_routers
 
@@ -39,11 +39,13 @@ async def lifespan(app: FastAPI):
             ).all()
             for config in configs:
                 try:
+                    # Crear base de datos física si no existe
+                    crear_base_datos_postgres(config.nombre_bd)
                     db_url = construir_database_url_empresa(config)
                     crear_tablas_empresa(db_url)
-                    print(f"Tablas actualizadas para la empresa DB: {config.nombre_bd}")
+                    print(f"Tablas y base de datos actualizadas para la empresa DB: {config.nombre_bd}")
                 except Exception as e:
-                    print(f"Error actualizando tablas para la empresa DB {config.nombre_bd}: {e}")
+                    print(f"Error actualizando tablas/base de datos para la empresa DB {config.nombre_bd}: {e}")
         except Exception as e:
             print(f"Error al obtener configuraciones de BD de empresas: {e}")
             

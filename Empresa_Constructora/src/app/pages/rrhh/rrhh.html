@@ -16,6 +16,13 @@
     >
       📇 Organigrama de Obras y KPIs
     </button>
+    <button 
+      class="tab-btn" 
+      [class.active]="activeTab === 'horas_extras'"
+      (click)="activeTab = 'horas_extras'"
+    >
+      ⏱️ Registro de Horas Extras
+    </button>
   </div>
 
   <!-- PESTAÑA 1: REGISTRO Y CONTROL DE PERSONAL -->
@@ -431,6 +438,111 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- PESTAÑA 3: CONTROL DE HORAS EXTRAS -->
+  <div class="tab-content" *ngIf="activeTab === 'horas_extras'">
+    <div class="rrhh-grid">
+      
+      <!-- FORMULARIO DE HORAS EXTRAS -->
+      <div class="card form-card">
+        <h2>⏱️ Registrar Horas Extras / Turno Especial</h2>
+        <p class="section-desc">Registre horas adicionales laboradas por el personal en las diferentes obras para su posterior liquidación.</p>
+
+        <div class="formulario">
+          <div class="form-group">
+            <label>Proyecto / Obra de Referencia</label>
+            <select [(ngModel)]="nuevaHoraExtra.id_proyecto">
+              <option value="">-- Seleccionar Obra --</option>
+              <option *ngFor="let p of proyectos" [value]="p.id_proyecto">
+                {{ p.nombre }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Obrero / Personal Beneficiario</label>
+            <select [(ngModel)]="nuevaHoraExtra.id_empleado">
+              <option value="">-- Seleccionar Trabajador --</option>
+              <option *ngFor="let emp of empleados" [value]="emp.id_empleados">
+                {{ emp.nombre }} ({{ emp.cargo }})
+              </option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Fecha de Labor</label>
+              <input type="date" [(ngModel)]="nuevaHoraExtra.fecha">
+            </div>
+
+            <div class="form-group">
+              <label>Cantidad Horas Extras</label>
+              <input type="number" min="1" max="12" [(ngModel)]="nuevaHoraExtra.horas_extras">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Justificación / Tarea ejecutada</label>
+            <input type="text" [(ngModel)]="nuevaHoraExtra.justificacion" placeholder="Ej: Vaciado de losa nocturno, descarga de material">
+          </div>
+
+          <button class="btn-submit btn-orange" (click)="registrarHoraExtra()">
+            ⏱️ Registrar Horas Extras
+          </button>
+        </div>
+      </div>
+
+      <!-- TABLA DE LOG DE HORAS EXTRAS -->
+      <div class="card list-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; gap: 10px;">
+          <div>
+            <h2 style="margin: 0;">Log de Horas Extras Registradas</h2>
+            <p class="section-desc" style="margin: 0; margin-top: 5px;">Historial de registros de jornadas extraordinarias.</p>
+          </div>
+          <button class="btn-print-pdf" (click)="exportarHorasExtrasPdf()" style="padding: 10px 15px; background-color: #ff7043; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 6px rgba(244, 81, 30, 0.25); white-space: nowrap;">
+            📄 Generar PDF
+          </button>
+        </div>
+
+        <div class="table-scroll-container">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 10%; text-align: center;">Nº Reg</th>
+                <th style="width: 25%;">Proyecto / Obra</th>
+                <th style="width: 25%;">Empleado</th>
+                <th style="width: 15%;">Fecha</th>
+                <th style="width: 12%; text-align: center;">Hrs. Extras</th>
+                <th style="width: 13%; text-align: center;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of horasExtras">
+                <td style="text-align: center; color: #64748b; font-weight: bold;">000{{ item.id_registro }}</td>
+                <td><strong>{{ obtenerNombreProyecto(item.id_proyecto) }}</strong></td>
+                <td>{{ obtenerNombreEmpleadoSimple(item.id_empleado) }}</td>
+                <td>{{ item.fecha }}</td>
+                <td style="text-align: center; font-weight: 700; color: #ff7043;">+{{ item.horas_extras }} Hrs</td>
+                <td style="text-align: center;">
+                  <button 
+                    class="btn-delete-row" 
+                    (click)="eliminarHoraExtra(item.id_registro)"
+                    style="background: none; border: none; color: #ef4444; font-weight: bold; cursor: pointer; font-size: 1.1rem;"
+                  >
+                    🗑️
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="horasExtras.length === 0">
+                <td colspan="6" class="no-records-row" style="text-align: center; padding: 2rem; color: #64748b; font-style: italic;">No hay registros de horas extras en el sistema.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
   </div>
 
   <!-- EDIT MODAL DIALOG -->

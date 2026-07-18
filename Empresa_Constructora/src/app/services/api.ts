@@ -348,6 +348,14 @@ export class ApiService {
     );
   }
 
+  crearMovimientoFinanciero(data: any): Observable<any> {
+    return this.http.post(
+      `${this.baseUrl}/movimientos-financieros`,
+      data,
+      { headers: this.getHeaders() }
+    );
+  }
+
   obtenerVentas(): Observable<any> {
     return this.http.get(
       `${this.baseUrl}/ventas`,
@@ -445,6 +453,133 @@ export class ApiService {
   obtenerEstadoResultados(): Observable<any> {
     return this.http.get(
       `${this.baseUrl}/reportes/estado-resultados`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  // ===== COMPRAS CON IA =====
+  extraerFacturaObra(idProyecto: number, factura: File): Observable<any> {
+    const formData = new FormData();
+    formData.append('id_proyecto', idProyecto.toString());
+    formData.append('factura', factura);
+    return this.http.post(
+      `${this.baseUrl}/ia/compras/extraer-factura`,
+      formData,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  confirmarCompraIa(datos: any): Observable<any> {
+    return this.http.post(
+      `${this.baseUrl}/ia/compras/confirmar-registro`,
+      datos,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  // ===== SEGURIDAD Y CALIDAD =====
+  obtenerSeguridadChecklists(): Observable<any> {
+    return this.http.get(
+      `${this.baseUrl}/seguridad-checklists`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  crearSeguridadChecklist(data: any): Observable<any> {
+    return this.http.post(
+      `${this.baseUrl}/seguridad-checklists`,
+      data,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  eliminarSeguridadChecklist(id: number): Observable<any> {
+    return this.http.delete(
+      `${this.baseUrl}/seguridad-checklists/${id}`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  obtenerEquipamientoEntregas(): Observable<any> {
+    return this.http.get(
+      `${this.baseUrl}/equipamiento-entregas`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  crearEquipamientoEntrega(data: any): Observable<any> {
+    return this.http.post(
+      `${this.baseUrl}/equipamiento-entregas`,
+      data,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  eliminarEquipamientoEntrega(id: number): Observable<any> {
+    return this.http.delete(
+      `${this.baseUrl}/equipamiento-entregas/${id}`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  actualizarEquipamientoEntrega(id: number, data: any): Observable<any> {
+    return this.http.put(
+      `${this.baseUrl}/equipamiento-entregas/${id}`,
+      data,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  // ===== HORAS EXTRAS =====
+  obtenerHorasExtras(): Observable<any> {
+    return this.http.get(
+      `${this.baseUrl}/horas-extras`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  crearHoraExtra(data: any): Observable<any> {
+    return this.http.post(
+      `${this.baseUrl}/horas-extras`,
+      data,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  eliminarHoraExtra(id: number): Observable<any> {
+    return this.http.delete(
+      `${this.baseUrl}/horas-extras/${id}`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  // ===== INCIDENCIAS =====
+  obtenerIncidencias(): Observable<any> {
+    return this.http.get(
+      `${this.baseUrl}/incidencias`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  crearIncidencia(data: any): Observable<any> {
+    return this.http.post(
+      `${this.baseUrl}/incidencias`,
+      data,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  actualizarIncidencia(id: number, data: any): Observable<any> {
+    return this.http.put(
+      `${this.baseUrl}/incidencias/${id}`,
+      data,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  eliminarIncidencia(id: number): Observable<any> {
+    return this.http.delete(
+      `${this.baseUrl}/incidencias/${id}`,
       { headers: this.getHeaders() }
     );
   }

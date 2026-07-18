@@ -18,7 +18,17 @@ import { ApiService } from '../../services/api';
 export class RrhhComponent implements OnInit {
 
   // Control de pestañas
-  activeTab: 'personal' | 'organigrama' = 'personal';
+  activeTab: 'personal' | 'organigrama' | 'horas_extras' = 'personal';
+
+  horasExtras: any[] = [];
+
+  nuevaHoraExtra = {
+    id_proyecto: '',
+    id_empleado: '',
+    fecha: new Date().toISOString().substring(0, 10),
+    horas_extras: 2,
+    justificacion: ''
+  };
 
   empleado = {
     nombre: '',
@@ -50,6 +60,7 @@ export class RrhhComponent implements OnInit {
   ngOnInit(): void {
     this.cargarEmpleados();
     this.cargarProyectos();
+    this.cargarHorasExtras();
   }
 
   seleccionarCargo(cargo: string) {
@@ -246,6 +257,154 @@ export class RrhhComponent implements OnInit {
     if (avg >= 92) return 'Desempeño Sobresaliente - Altamente recomendado para incentivos y liderar nuevas cuadrillas.';
     if (avg >= 83) return 'Desempeño Óptimo - Cumple de manera constante con todos los objetivos y estándares de la constructora.';
     return 'Desempeño Regular - Requiere supervisión cercana para mejorar la eficiencia y puntualidad en obra.';
+  }
+
+  cargarHorasExtras() {
+    this.api.obtenerHorasExtras().subscribe({
+      next: (resp: any) => {
+        this.horasExtras = resp || [];
+        this.cd.detectChanges();
+      },
+      error: (err) => console.error('Error al cargar horas extras:', err)
+    });
+  }
+
+  registrarHoraExtra() {
+    if (!this.nuevaHoraExtra.id_proyecto) {
+      alert('Debe seleccionar un proyecto.');
+      return;
+    }
+    if (!this.nuevaHoraExtra.id_empleado) {
+      alert('Debe seleccionar un empleado.');
+      return;
+    }
+    if (this.nuevaHoraExtra.horas_extras <= 0) {
+      alert('Las horas extras deben ser mayor a 0.');
+      return;
+    }
+    if (!this.nuevaHoraExtra.justificacion.trim()) {
+      alert('Debe especificar una justificación.');
+      return;
+    }
+
+    const payload = {
+      ...this.nuevaHoraExtra,
+      id_proyecto: Number(this.nuevaHoraExtra.id_proyecto),
+      id_empleado: Number(this.nuevaHoraExtra.id_empleado),
+      horas_extras: Number(this.nuevaHoraExtra.horas_extras)
+    };
+
+    this.api.crearHoraExtra(payload).subscribe({
+      next: () => {
+        alert('Hora extra registrada exitosamente.');
+        this.nuevaHoraExtra = {
+          id_proyecto: '',
+          id_empleado: '',
+          fecha: new Date().toISOString().substring(0, 10),
+          horas_extras: 2,
+          justificacion: ''
+        };
+        this.cargarHorasExtras();
+      },
+      error: (err) => {
+        console.error('Error al registrar hora extra:', err);
+        alert('Error al registrar hora extra.');
+      }
+    });
+  }
+
+  eliminarHoraExtra(id: number) {
+    if (!confirm('¿Está seguro de eliminar este registro de horas extras?')) return;
+    this.api.eliminarHoraExtra(id).subscribe({
+      next: () => {
+        alert('Registro eliminado.');
+        this.cargarHorasExtras();
+      },
+      error: (err) => console.error('Error al eliminar registro de horas extras:', err)
+    });
+  }
+
+  obtenerNombreProyecto(id: any): string {
+    const p = this.proyectos.find(x => x.id_proyecto == id);
+    return p ? p.nombre : `Proyecto #${id}`;
+  }
+
+  obtenerNombreEmpleadoSimple(id: any): string {
+    const e = this.empleados.find(x => x.id_empleados == id);
+    return e ? e.nombre : `Empleado #${id}`;
+  }
+
+  exportarHorasExtrasPdf() {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      alert('Por favor permita ventanas emergentes para exportar el PDF.');
+      return;
+    }
+
+    let tablaHtml = '';
+    this.horasExtras.forEach(item => {
+      tablaHtml += `
+        <tr>
+          <td>000${item.id_registro}</td>
+          <td><b>${this.obtenerNombreProyecto(item.id_proyecto)}</b></td>
+          <td>${this.obtenerNombreEmpleadoSimple(item.id_empleado)}</td>
+          <td>${item.fecha}</td>
+          <td style="text-align: center; font-weight: bold; color: #ff7043;">${item.horas_extras} Hrs</td>
+          <td>${item.justificacion}</td>
+        </tr>
+      `;
+    });
+
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Planilla Oficial de Horas Extras - ConstructPro</title>
+          <style>
+            body { font-family: Arial, sans-serif; color: #333; margin: 40px; }
+            .header { display: flex; justify-content: space-between; border-bottom: 2px solid #ff7043; padding-bottom: 15px; margin-bottom: 30px; }
+            .logo { font-size: 24px; font-weight: 800; color: #ff7043; }
+            .meta { text-align: right; font-size: 12px; color: #666; }
+            h1 { font-size: 20px; color: #1e293b; margin-bottom: 20px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+            th { background-color: #1e293b; color: white; padding: 10px; font-size: 11px; text-transform: uppercase; text-align: left; }
+            td { padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 12px; }
+            .footer { margin-top: 50px; text-align: center; font-size: 10px; color: #999; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="logo">🏢 CONSTRUCTPRO - RRHH</div>
+            <div class="meta">
+              <p>Fecha de Reporte: \${new Date().toLocaleDateString()}</p>
+              <p>Módulo: Control de Turnos y Horas Extras</p>
+            </div>
+          </div>
+          <h1>Planilla Oficial de Horas Extras Autorizadas</h1>
+          <table>
+            <thead>
+              <tr>
+                <th>Nº Reg</th>
+                <th>Proyecto / Obra</th>
+                <th>Empleado</th>
+                <th>Fecha Labore</th>
+                <th style="text-align: center;">Horas Extras</th>
+                <th>Justificación</th>
+              </tr>
+            </thead>
+            <tbody>
+              \${tablaHtml || '<tr><td colspan="6" style="text-align: center;">No hay registros de horas extras cargadas.</td></tr>'}
+            </tbody>
+          </table>
+          <div class="footer">
+            Documento emitido para liquidación de planillas de sueldos. Confidencial de ConstructPro. © \${new Date().getFullYear()}
+          </div>
+          <script>
+            window.onload = function() { window.print(); };
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
   }
 
 }

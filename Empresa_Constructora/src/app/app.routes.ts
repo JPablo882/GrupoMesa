@@ -19,6 +19,8 @@ import { DocumentosComponent } from './pages/documentos/documentos';
 import { LoginAdminComponent } from './pages/login-admin/login-admin';
 import { ActivosComponent } from './pages/activos/activos';
 import { PerfilEmpresaComponent } from './pages/perfil-empresa/perfil-empresa';
+import { ContabilidadComponent } from './pages/contabilidad/contabilidad';
+import { SeguridadCalidadComponent } from './pages/seguridad-calidad/seguridad-calidad';
 export const routes: Routes = [
 
   {
@@ -101,6 +103,14 @@ export const routes: Routes = [
 {
   path: 'perfil',
   component: PerfilEmpresaComponent
+},
+{
+  path: 'contabilidad',
+  component: ContabilidadComponent
+},
+{
+  path: 'seguridad-calidad',
+  component: SeguridadCalidadComponent
 }
 
 

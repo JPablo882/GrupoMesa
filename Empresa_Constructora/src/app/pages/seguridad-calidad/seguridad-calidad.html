@@ -1,0 +1,476 @@
+<div class="seguridad-page-container">
+
+  <div class="page-header">
+    <h1>🛡️ Control de Seguridad y Calidad</h1>
+    <p class="subtitle">Supervise el cumplimiento de EPP, normas en obra y asigne herramientas o maquinaria a su personal.</p>
+  </div>
+
+  <!-- TABS DE NAVEGACIÓN -->
+  <div class="tabs-container">
+    <button 
+      class="tab-button" 
+      [class.active]="tabActiva === 'checklist'" 
+      (click)="tabActiva = 'checklist'"
+    >
+      📋 Checklist Diario de Obra
+    </button>
+    <button 
+      class="tab-button" 
+      [class.active]="tabActiva === 'entregas'" 
+      (click)="tabActiva = 'entregas'"
+    >
+      👷 Entrega de EPP y Maquinaria
+    </button>
+    <button 
+      class="tab-button" 
+      [class.active]="tabActiva === 'incidencias'" 
+      (click)="tabActiva = 'incidencias'"
+    >
+      🚨 Reporte de Incidencias
+    </button>
+  </div>
+
+  <!-- SECCIÓN 1: CHECKLIST DIARIO DE OBRA -->
+  <div *ngIf="tabActiva === 'checklist'" class="tab-content-container animate-fade-in">
+    <div class="seguridad-grid">
+      
+      <!-- FORMULARIO CHECKLIST -->
+      <div class="card form-card">
+        <div class="card-header">
+          <h2>Nueva Auditoría de Seguridad</h2>
+          <p>Complete el estado de cumplimiento diario en la obra seleccionada.</p>
+        </div>
+
+        <div class="formulario">
+          <div class="form-group">
+            <label>Proyecto / Obra</label>
+            <select [(ngModel)]="nuevoChecklist.id_proyecto">
+              <option value="">-- Seleccionar Obra --</option>
+              <option *ngFor="let p of proyectos" [value]="p.id_proyecto">
+                {{ p.nombre }} ({{ p.ubicacion }})
+              </option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Fecha Auditoría</label>
+              <input type="date" [(ngModel)]="nuevoChecklist.fecha">
+            </div>
+            <div class="form-group">
+              <label>Supervisor / Responsable</label>
+              <input type="text" [(ngModel)]="nuevoChecklist.responsable" placeholder="Nombre completo">
+            </div>
+          </div>
+
+          <div class="checklist-items-section">
+            <h3>Puntos de Control Clave</h3>
+            
+            <div class="checklist-item-row">
+              <label class="switch-container">
+                <input type="checkbox" [(ngModel)]="nuevoChecklist.casco_epp">
+                <span class="slider"></span>
+              </label>
+              <span class="item-label">🪖 Casco y EPP Completo (Lentes, guantes, botas)</span>
+            </div>
+
+            <div class="checklist-item-row">
+              <label class="switch-container">
+                <input type="checkbox" [(ngModel)]="nuevoChecklist.senalizacion">
+                <span class="slider"></span>
+              </label>
+              <span class="item-label">🚧 Señalización de Peligro y Advertencia colocada</span>
+            </div>
+
+            <div class="checklist-item-row">
+              <label class="switch-container">
+                <input type="checkbox" [(ngModel)]="nuevoChecklist.herramientas_revisadas">
+                <span class="slider"></span>
+              </label>
+              <span class="item-label">🔨 Herramientas revisadas y en buen estado</span>
+            </div>
+
+            <div class="checklist-item-row">
+              <label class="switch-container">
+                <input type="checkbox" [(ngModel)]="nuevoChecklist.orden_limpieza">
+                <span class="slider"></span>
+              </label>
+              <span class="item-label">🧹 Orden y Limpieza general en zona de trabajo</span>
+            </div>
+
+            <div class="checklist-item-row">
+              <label class="switch-container">
+                <input type="checkbox" [(ngModel)]="nuevoChecklist.revision_electrica">
+                <span class="slider"></span>
+              </label>
+              <span class="item-label">⚡ Conexiones eléctricas y tableros protegidos</span>
+            </div>
+
+            <div class="checklist-item-row">
+              <label class="switch-container">
+                <input type="checkbox" [(ngModel)]="nuevoChecklist.revision_andamios">
+                <span class="slider"></span>
+              </label>
+              <span class="item-label">🪜 Andamios y plataformas de altura revisados</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Observaciones y Detalles adicionales</label>
+            <textarea [(ngModel)]="nuevoChecklist.observaciones" rows="3" placeholder="Detalle cualquier novedad relevante en obra..."></textarea>
+          </div>
+
+          <button class="btn-submit" (click)="crearChecklist()">
+            💾 Registrar Auditoría Diaria
+          </button>
+        </div>
+      </div>
+
+      <!-- HISTORIAL CHECKLISTS -->
+      <div class="card history-card">
+        <div class="card-header">
+          <h2>Historial de Auditorías de Seguridad</h2>
+          <p>Últimos registros reportados en las diferentes obras.</p>
+        </div>
+
+        <div class="checklists-list">
+          <div class="checklist-card" *ngFor="let check of checklists">
+            <div class="checklist-card-header">
+              <span class="obra-badge">{{ obtenerNombreProyecto(check.id_proyecto) }}</span>
+              <span class="fecha-badge">📅 {{ check.fecha }}</span>
+            </div>
+            
+            <div class="compliance-summary">
+              <span class="badge" [class.success]="check.casco_epp" [class.danger]="!check.casco_epp">🪖 EPP</span>
+              <span class="badge" [class.success]="check.senalizacion" [class.danger]="!check.senalizacion">🚧 Señales</span>
+              <span class="badge" [class.success]="check.herramientas_revisadas" [class.danger]="!check.herramientas_revisadas">🔨 Herr.</span>
+              <span class="badge" [class.success]="check.orden_limpieza" [class.danger]="!check.orden_limpieza">🧹 Limpieza</span>
+              <span class="badge" [class.success]="check.revision_electrica" [class.danger]="!check.revision_electrica">⚡ Elec.</span>
+              <span class="badge" [class.success]="check.revision_andamios" [class.danger]="!check.revision_andamios">🪜 Andamios</span>
+            </div>
+
+            <div class="checklist-footer">
+              <div class="responsable-info">
+                <span>Responsable:</span> <strong>{{ check.responsable || 'No especificado' }}</strong>
+              </div>
+              <p class="obs-text" *ngIf="check.observaciones">📝 <em>{{ check.observaciones }}</em></p>
+              
+              <button class="btn-delete" (click)="eliminarChecklist(check.id_checklist)">
+                🗑️ Eliminar Registro
+              </button>
+            </div>
+          </div>
+
+          <div class="no-records" *ngIf="checklists.length === 0">
+            📭 No hay auditorías registradas todavía.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECCIÓN 2: ENTREGA DE EPP Y MAQUINARIA -->
+  <div *ngIf="tabActiva === 'entregas'" class="tab-content-container animate-fade-in">
+    <div class="seguridad-grid">
+      
+      <!-- FORMULARIO DE ASIGNACIÓN -->
+      <div class="card form-card">
+        <div class="card-header">
+          <h2>Asignación y Entrega de Equipamiento</h2>
+          <p>Registre la salida de maquinaria, herramientas o insumos de protección asignados a obreros e ingenieros.</p>
+        </div>
+
+        <div class="formulario">
+          <div class="form-group">
+            <label>Proyecto / Obra Relacionada</label>
+            <select [(ngModel)]="nuevaEntrega.id_proyecto">
+              <option value="">-- Seleccionar Obra --</option>
+              <option *ngFor="let p of proyectos" [value]="p.id_proyecto">
+                {{ p.nombre }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Empleado que Recibe (Responsable)</label>
+            <select [(ngModel)]="nuevaEntrega.id_empleado">
+              <option value="">-- Seleccionar Personal --</option>
+              <option *ngFor="let emp of empleados" [value]="emp.id_empleados">
+                {{ emp.nombre }} - [{{ emp.cargo }}]
+              </option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Tipo de Equipamiento</label>
+              <select [(ngModel)]="nuevaEntrega.tipo_entrega">
+                <option value="Casco/EPP">🪖 Casco y EPP</option>
+                <option value="Maquinaria">🚜 Maquinaria Pesada</option>
+                <option value="Herramientas">🔧 Herramientas / Equipos</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Cantidad</label>
+              <input type="number" min="1" [(ngModel)]="nuevaEntrega.cantidad">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Descripción detallada del Ítem</label>
+            <input type="text" [(ngModel)]="nuevaEntrega.item_entregado" placeholder="Ej: Excavadora CAT 320, Casco amarillo con arnés, Rotomartillo">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Fecha de Entrega</label>
+              <input type="date" [(ngModel)]="nuevaEntrega.fecha_entrega">
+            </div>
+            <div class="form-group">
+              <label>Estado Inicial</label>
+              <select [(ngModel)]="nuevaEntrega.estado_entrega">
+                <option value="Entregado">Entregado</option>
+                <option value="En uso">En uso / Tránsito</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Detalles / Comentarios adicionales</label>
+            <textarea [(ngModel)]="nuevaEntrega.detalles" rows="2" placeholder="Código de activo, número de serie, observaciones de entrega..."></textarea>
+          </div>
+
+          <button class="btn-submit btn-orange" (click)="crearEntrega()">
+            🤝 Asignar y Entregar Equipamiento
+          </button>
+        </div>
+      </div>
+
+      <!-- TABLA DE CONTROL DE ENTREGAS -->
+      <div class="card history-card wide-card">
+        <div class="card-header">
+          <h2>Inventario Asignado y Control de Retornos</h2>
+          <p>Auditoría de activos e insumos actualmente entregados en obra.</p>
+        </div>
+
+        <div class="table-scroll-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Proyecto</th>
+                <th>Personal Beneficiario</th>
+                <th>Tipo</th>
+                <th>Equipamiento / Ítem</th>
+                <th style="text-align: center;">Cant.</th>
+                <th>Fecha Salida</th>
+                <th>Fecha Retorno</th>
+                <th style="text-align: center;">Estado</th>
+                <th style="text-align: center;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let ent of entregas">
+                <td><strong>{{ obtenerNombreProyecto(ent.id_proyecto) }}</strong></td>
+                <td>{{ obtenerNombreEmpleado(ent.id_empleado) }}</td>
+                <td>
+                  <span class="type-tag" [attr.data-type]="ent.tipo_entrega">
+                    {{ ent.tipo_entrega }}
+                  </span>
+                </td>
+                <td>{{ ent.item_entregado }}</td>
+                <td style="text-align: center; font-weight: bold;">{{ ent.cantidad }}</td>
+                <td>{{ ent.fecha_entrega }}</td>
+                <td>{{ ent.fecha_devolucion || 'Aún no retornado' }}</td>
+                <td style="text-align: center;">
+                  <span class="status-badge" [ngClass]="ent.estado_entrega.toLowerCase().replace(' ', '-')">
+                    {{ ent.estado_entrega }}
+                  </span>
+                </td>
+                <td style="text-align: center;">
+                  <div class="action-buttons-group">
+                    <!-- Botón de Devolución Rápida -->
+                    <button 
+                      *ngIf="ent.estado_entrega !== 'Devuelto'"
+                      class="btn-action btn-return"
+                      (click)="devolverEquipo(ent)"
+                      title="Registrar Retorno/Devolución"
+                    >
+                      ↩️ Retorno
+                    </button>
+                    <button 
+                      class="btn-action btn-delete-row"
+                      (click)="eliminarEntrega(ent.id_entrega)"
+                      title="Eliminar Registro"
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              <tr *ngIf="entregas.length === 0">
+                <td colspan="9" class="no-records-row">No hay entregas registradas en el sistema.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECCIÓN 3: REPORTE DE INCIDENCIAS -->
+  <div *ngIf="tabActiva === 'incidencias'" class="tab-content-container animate-fade-in">
+    <div class="seguridad-grid">
+      
+      <!-- FORMULARIO DE REGISTRO DE INCIDENCIA -->
+      <div class="card form-card">
+        <div class="card-header">
+          <h2>Registrar Incidencia / Accidente Laboral</h2>
+          <p>Registre accidentes de personal, demoras u otros problemas indicando el presupuesto médico asignado.</p>
+        </div>
+
+        <div class="formulario">
+          <div class="form-group">
+            <label>Proyecto / Obra Afectada</label>
+            <select [(ngModel)]="nuevaIncidencia.id_proyecto">
+              <option value="">-- Seleccionar Obra --</option>
+              <option *ngFor="let p of proyectos" [value]="p.id_proyecto">
+                {{ p.nombre }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Personal Afectado (Opcional en caso de accidente)</label>
+            <select [(ngModel)]="nuevaIncidencia.id_empleado_afectado">
+              <option value="">-- Ninguno / Daño Material u Otro --</option>
+              <option *ngFor="let emp of empleados" [value]="emp.id_empleados">
+                {{ emp.nombre }} ({{ emp.cargo }})
+              </option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Fecha del Suceso</label>
+              <input type="date" [(ngModel)]="nuevaIncidencia.fecha">
+            </div>
+
+            <div class="form-group">
+              <label>Gravedad</label>
+              <select [(ngModel)]="nuevaIncidencia.gravedad">
+                <option value="Baja">Baja 🟢</option>
+                <option value="Media">Media 🟡</option>
+                <option value="Alta">Alta 🟠</option>
+                <option value="Crítica">Crítica 🔴</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Título Rápido</label>
+              <input type="text" [(ngModel)]="nuevaIncidencia.titulo" placeholder="Ej: Caída de operario, Demora de arena">
+            </div>
+
+            <div class="form-group">
+              <label>Monto Hospital / Gastos Médicos (Bs)</label>
+              <input type="number" [(ngModel)]="nuevaIncidencia.gasto_medico" min="0" placeholder="Ej: 5000">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Descripción técnica de los hechos</label>
+            <textarea [(ngModel)]="nuevaIncidencia.descripcion" rows="3" placeholder="Detalle lo sucedido y los pasos inmediatos tomados..."></textarea>
+          </div>
+
+          <button class="btn-submit btn-orange" (click)="crearIncidencia()">
+            🚨 Registrar Incidencia / Accidente
+          </button>
+        </div>
+      </div>
+
+      <!-- HISTORIAL DE INCIDENCIAS -->
+      <div class="card history-card">
+        <div class="card-header">
+          <h2>Historial de Incidencias y Accidentalidad</h2>
+          <p>Supervise los accidentes reportados y apruebe las resoluciones médicas.</p>
+        </div>
+
+        <div class="checklists-list">
+          <div 
+            class="checklist-card" 
+            *ngFor="let inc of incidencias"
+            [ngClass]="'border-' + inc.gravedad.toLowerCase()"
+            style="border-left-width: 6px;"
+          >
+            <div class="checklist-card-header">
+              <span class="obra-badge">{{ obtenerNombreProyecto(inc.id_proyecto) }}</span>
+              <span class="fecha-badge">📅 {{ inc.fecha }}</span>
+            </div>
+
+            <h3 style="margin: 8px 0; font-size: 1.1rem; color: #1e293b;">
+              {{ inc.titulo }}
+            </h3>
+
+            <div class="compliance-summary" style="margin-bottom: 10px;">
+              <span class="badge" [ngClass]="'severity-' + inc.gravedad.toLowerCase()">
+                Gravedad: {{ inc.gravedad }}
+              </span>
+              <span class="badge" [ngClass]="inc.estado.toLowerCase()">
+                Estado: {{ inc.estado }}
+              </span>
+            </div>
+
+            <p style="font-size: 0.9rem; color: #475569; margin-bottom: 12px; line-height: 1.4;">
+              {{ inc.descripcion }}
+            </p>
+
+            <div 
+              *ngIf="inc.id_empleado_afectado" 
+              style="background-color: #f1f5f9; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 12px;"
+            >
+              👷 <strong>Personal Afectado:</strong> {{ obtenerNombreEmpleado(inc.id_empleado_afectado) }}<br/>
+              🏥 <strong>Monto Médico Designado:</strong> <span style="font-weight: bold; color: #ef4444;">{{ inc.gasto_medico }} Bs</span>
+            </div>
+
+            <div 
+              *ngIf="inc.estado === 'Resuelto' && inc.resolucion"
+              style="border-left: 3px solid #10b981; background-color: #f0fdf4; padding: 10px; border-radius: 4px; font-size: 0.85rem; margin-bottom: 12px;"
+            >
+              ✅ <strong>Resolución ({{ inc.fecha_resolucion }}):</strong><br/>
+              <em>{{ inc.resolucion }}</em>
+            </div>
+
+            <div class="checklist-footer" style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e2e8f0; padding-top: 10px; margin-top: 10px;">
+              <div>
+                <button 
+                  *ngIf="inc.estado !== 'Resuelto'"
+                  class="btn-action btn-return" 
+                  (click)="resolverIncidencia(inc)"
+                  style="font-size: 0.8rem; padding: 6px 12px; cursor: pointer;"
+                >
+                  ✅ Resolver
+                </button>
+              </div>
+              <button 
+                class="btn-delete" 
+                (click)="eliminarIncidencia(inc.id_incidencia)"
+                style="margin: 0;"
+              >
+                🗑️ Eliminar
+              </button>
+            </div>
+          </div>
+
+          <div class="no-records" *ngIf="incidencias.length === 0">
+            📭 No hay incidencias o accidentes registrados.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

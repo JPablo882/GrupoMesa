@@ -5,215 +5,388 @@
     <p class="subtitle">Gestión de abastecimiento, proveedores, almacén e historial de adquisiciones.</p>
   </div>
 
-  <!-- SECCIÓN SUPERIOR: HISTORIAL DE ÓRDENES DE COMPRA (APROBACIONES Y PDF) -->
-  <div class="card history-card">
-    <div class="history-header">
-      <h2>Historial de Órdenes de Compra (Auditoría)</h2>
-      <p class="section-desc">Aprueba órdenes pendientes, registra egresos en caliente y exporta documentos membretados.</p>
+  <!-- TABS DE NAVEGACIÓN -->
+  <div class="tabs-container">
+    <button class="tab-button" [class.active]="tabActiva === 'manual'" (click)="tabActiva = 'manual'">
+      📝 Órdenes Manuales e Historial
+    </button>
+    <button class="tab-button" [class.active]="tabActiva === 'ia'" (click)="tabActiva = 'ia'">
+      ✨ Lector de Facturas por IA (Obra y Cliente)
+    </button>
+  </div>
+
+  <!-- SECCIÓN MANUAL -->
+  <div *ngIf="tabActiva === 'manual'" class="animate-fade-in">
+    <!-- SECCIÓN SUPERIOR: HISTORIAL DE ÓRDENES DE COMPRA (APROBACIONES Y PDF) -->
+    <div class="card history-card">
+      <div class="history-header">
+        <h2>Historial de Órdenes de Compra (Auditoría)</h2>
+        <p class="section-desc">Aprueba órdenes pendientes, registra egresos en caliente y exporta documentos membretados.</p>
+      </div>
+
+      <div class="table-scroll-container">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 10%; text-align: center;">Nº Orden</th>
+              <th style="width: 25%;">Proveedor</th>
+              <th style="width: 15%; text-align: center;">Fecha</th>
+              <th style="width: 15%; text-align: right;">Total Neto</th>
+              <th style="width: 15%; text-align: center;">Estado</th>
+              <th style="width: 20%; text-align: center;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of compras">
+              <td style="text-align: center; font-weight: bold; color: #64748b;">000{{ c.id_compra }}</td>
+              <td><strong>{{ obtenerNombreProveedor(c.id_proveedor) }}</strong></td>
+              <td style="text-align: center;">{{ c.fecha || 'Sin fecha' }}</td>
+              <td style="text-align: right; font-weight: 700; color: #ff7043;">{{ c.total | number:'1.2-2' }} Bs</td>
+              <td style="text-align: center;">
+                <span class="status-badge" [ngClass]="(c.estado || 'pendiente').toLowerCase()">
+                  {{ c.estado || 'Pendiente' }}
+                </span>
+              </td>
+              <td style="text-align: center;">
+                <div class="action-buttons-group">
+                  <!-- Botón de Aprobar -->
+                  <button 
+                    *ngIf="(c.estado || 'Pendiente') === 'Pendiente'" 
+                    class="btn-action btn-approve"
+                    (click)="aprobarCompra(c.id_compra)"
+                    title="Aprobar Orden"
+                  >
+                    ✓
+                  </button>
+                  <!-- Botón de Rechazar -->
+                  <button 
+                    *ngIf="(c.estado || 'Pendiente') === 'Pendiente'" 
+                    class="btn-action btn-reject"
+                    (click)="rechazarCompra(c.id_compra)"
+                    title="Rechazar Orden"
+                  >
+                    ✕
+                  </button>
+                  <!-- Botón Imprimir PDF -->
+                  <button 
+                    class="btn-action btn-print"
+                    (click)="generarPdfOrden(c)"
+                    title="Imprimir PDF Membretado"
+                  >
+                    📄 Imprimir
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="compras.length === 0">
+              <td colspan="6" class="no-records-row">No hay órdenes de compra registradas.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <div class="table-scroll-container">
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 10%; text-align: center;">Nº Orden</th>
-            <th style="width: 25%;">Proveedor</th>
-            <th style="width: 15%; text-align: center;">Fecha</th>
-            <th style="width: 15%; text-align: right;">Total Neto</th>
-            <th style="width: 15%; text-align: center;">Estado</th>
-            <th style="width: 20%; text-align: center;">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let c of compras">
-            <td style="text-align: center; font-weight: bold; color: #64748b;">000{{ c.id_compra }}</td>
-            <td><strong>{{ obtenerNombreProveedor(c.id_proveedor) }}</strong></td>
-            <td style="text-align: center;">{{ c.fecha || 'Sin fecha' }}</td>
-            <td style="text-align: right; font-weight: 700; color: #ff7043;">{{ c.total | number:'1.2-2' }} Bs</td>
-            <td style="text-align: center;">
-              <span class="status-badge" [ngClass]="(c.estado || 'pendiente').toLowerCase()">
-                {{ c.estado || 'Pendiente' }}
-              </span>
-            </td>
-            <td style="text-align: center;">
-              <div class="action-buttons-group">
-                <!-- Botón de Aprobar -->
-                <button 
-                  *ngIf="(c.estado || 'Pendiente') === 'Pendiente'" 
-                  class="btn-action btn-approve"
-                  (click)="aprobarCompra(c.id_compra)"
-                  title="Aprobar Orden"
-                >
-                  ✓
-                </button>
-                <!-- Botón de Rechazar -->
-                <button 
-                  *ngIf="(c.estado || 'Pendiente') === 'Pendiente'" 
-                  class="btn-action btn-reject"
-                  (click)="rechazarCompra(c.id_compra)"
-                  title="Rechazar Orden"
-                >
-                  ✕
-                </button>
-                <!-- Botón Imprimir PDF -->
-                <button 
-                  class="btn-action btn-print"
-                  (click)="generarPdfOrden(c)"
-                  title="Imprimir PDF Membretado"
-                >
-                  📄 Imprimir
-                </button>
-              </div>
-            </td>
-          </tr>
-          <tr *ngIf="compras.length === 0">
-            <td colspan="6" class="no-records-row">No hay órdenes de compra registradas.</td>
-          </tr>
-        </tbody>
-      </table>
+    <!-- SECCIÓN INFERIOR: FORMULARIOS DE REGISTRO -->
+    <div class="compras-grid">
+
+      <!-- REGISTRAR COMPRA (ORDEN) -->
+      <div class="card form-card">
+        <div class="form-header">
+          <h2>Registrar Nueva Compra (Orden)</h2>
+          <p>Inicia el proceso en estado PENDIENTE de aprobación por la administración.</p>
+        </div>
+
+        <div class="formulario">
+          <div class="form-group">
+            <label>Proveedor Seleccionado</label>
+            <select [(ngModel)]="compra.id_proveedor">
+              <option value="">-- Seleccionar Proveedor --</option>
+              <option *ngFor="let p of proveedores" [value]="p.id_proveedor">
+                {{ p.nombre }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Fecha de la Orden</label>
+              <input type="date" [(ngModel)]="compra.fecha">
+            </div>
+
+            <div class="form-group">
+              <label>Total Neto Estimado (Bs)</label>
+              <input type="number" [(ngModel)]="compra.total" placeholder="Ej: 5000">
+            </div>
+          </div>
+
+          <button class="btn-submit btn-orange" (click)="registrarCompra()">
+            🛒 Guardar Orden de Compra
+          </button>
+        </div>
+      </div>
+
+      <!-- AGREGAR DETALLE (ITEMS) -->
+      <div class="card form-card">
+        <div class="form-header">
+          <h2>Detallar Items de la Compra</h2>
+          <p>Añade materiales and cantidades a las órdenes registradas.</p>
+        </div>
+
+        <div class="formulario">
+          <div class="form-group">
+            <label>Seleccionar Orden de Compra</label>
+            <select [(ngModel)]="detalle.id_compra">
+              <option value="">-- Seleccionar Orden --</option>
+              <option *ngFor="let c of compras" [value]="c.id_compra">
+                Orden #000{{ c.id_compra }} ({{ obtenerNombreProveedor(c.id_proveedor) }}) - {{ c.total }} Bs
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Seleccionar Material</label>
+            <select [(ngModel)]="detalle.id_material">
+              <option value="">-- Seleccionar Material --</option>
+              <option *ngFor="let m of materiales" [value]="m.id_material">
+                {{ m.nombre }} (Stock actual: {{ m.stock }})
+              </option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Cantidad Solicitada</label>
+              <input type="number" [(ngModel)]="detalle.cantidad" placeholder="Cantidad">
+            </div>
+
+            <div class="form-group">
+              <label>Precio Unitario (Bs)</label>
+              <input type="number" [(ngModel)]="detalle.precio" placeholder="Precio">
+            </div>
+          </div>
+
+          <button class="btn-submit" (click)="registrarDetalleCompra()">
+            ➕ Agregar Material a la Orden
+          </button>
+        </div>
+      </div>
+
+      <!-- REGISTRAR PROVEEDOR -->
+      <div class="card form-card">
+        <div class="form-header">
+          <h2>Registrar Proveedor</h2>
+          <p>Agrega distribuidores y contactos oficiales para compras.</p>
+        </div>
+
+        <div class="formulario">
+          <div class="form-group">
+            <label>Nombre / Razón Social</label>
+            <input type="text" [(ngModel)]="proveedor.nombre" placeholder="Ej: Aceros Arequipa S.A.">
+          </div>
+
+          <div class="form-group">
+            <label>Contacto / Teléfono</label>
+            <input type="text" [(ngModel)]="proveedor.contacto" placeholder="Ej: Ing. Pedro - 71234567">
+          </div>
+
+          <button class="btn-submit" (click)="registrarProveedor()">
+            🏢 Guardar Proveedor
+          </button>
+        </div>
+      </div>
+
+      <!-- REGISTRAR MATERIAL -->
+      <div class="card form-card">
+        <div class="form-header">
+          <h2>Registrar Material</h2>
+          <p>Agrega nuevos items del catálogo de almacén.</p>
+        </div>
+
+        <div class="formulario">
+          <div class="form-group">
+            <label>Nombre del Material</label>
+            <input type="text" [(ngModel)]="material.nombre" placeholder="Ej: Cemento Warnes IP-30">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Precio Referencial (Bs)</label>
+              <input type="number" [(ngModel)]="material.precio" placeholder="Precio">
+            </div>
+
+            <div class="form-group">
+              <label>Stock Inicial</label>
+              <input type="number" [(ngModel)]="material.stock" placeholder="Stock">
+            </div>
+          </div>
+
+          <button class="btn-submit" (click)="registrarMaterial()">
+            📦 Guardar Material
+          </button>
+        </div>
+      </div>
+
     </div>
   </div>
 
-  <!-- SECCIÓN INFERIOR: FORMULARIOS DE REGISTRO -->
-  <div class="compras-grid">
-
-    <!-- REGISTRAR COMPRA (ORDEN) -->
-    <div class="card form-card">
-      <div class="form-header">
-        <h2>Registrar Nueva Compra (Orden)</h2>
-        <p>Inicia el proceso en estado PENDIENTE de aprobación por la administración.</p>
+  <!-- SECCIÓN DE COMPRAS CON IA -->
+  <div *ngIf="tabActiva === 'ia'" class="ia-compras-section animate-fade-in">
+    <div class="card ia-card">
+      <div class="ia-header">
+        <div class="ia-icon-circle">✨</div>
+        <div class="ia-title-text">
+          <h2>Lector e Importador de Facturas con IA (Gemini Vision)</h2>
+          <p class="section-desc">Sube la factura o recibo de compra de materiales de una obra para extraer los datos automáticamente y cargarlos en la contabilidad del proyecto.</p>
+        </div>
       </div>
 
-      <div class="formulario">
+      <div class="ia-selectors-grid">
         <div class="form-group">
-          <label>Proveedor Seleccionado</label>
-          <select [(ngModel)]="compra.id_proveedor">
-            <option value="">-- Seleccionar Proveedor --</option>
-            <option *ngFor="let p of proveedores" [value]="p.id_proveedor">
-              {{ p.nombre }}
-            </option>
+          <label>1. Seleccionar Cliente</label>
+          <select [(ngModel)]="clienteSeleccionado" (change)="onClienteSeleccionadoChange()">
+            <option value="">-- Seleccionar Cliente --</option>
+            <option *ngFor="let c of clientes" [value]="c">{{ c }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>2. Seleccionar Obra (Proyecto)</label>
+          <select [(ngModel)]="proyectoSeleccionado" [disabled]="!clienteSeleccionado">
+            <option [ngValue]="null">-- Seleccionar Obra/Proyecto --</option>
+            <option *ngFor="let p of proyectosFiltrados" [ngValue]="p">{{ p.nombre }} ({{ p.ubicacion }})</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="file-upload-zone" [class.disabled]="!proyectoSeleccionado">
+        <label for="facturaFile" class="file-label">
+          <div class="upload-icon">📁</div>
+          <span class="upload-text" *ngIf="!archivoFactura">Selecciona o arrastra la foto/PDF de la factura de la obra</span>
+          <span class="upload-text text-green" *ngIf="archivoFactura">Factura cargada: <strong>{{ archivoFactura.name }}</strong></span>
+          <span class="upload-subtext">Soporta: JPG, PNG, PDF (Mapeo automático de existencias)</span>
+        </label>
+        <input 
+          id="facturaFile" 
+          type="file" 
+          (change)="onFileSelected($event)" 
+          [disabled]="!proyectoSeleccionado" 
+          accept="image/*,application/pdf"
+        >
+      </div>
+
+      <div class="ia-actions" *ngIf="archivoFactura && proyectoSeleccionado">
+        <button class="btn-ia-action" [disabled]="cargandoIa" (click)="analizarFacturaConIa()">
+          <span *ngIf="!cargandoIa">🪄 Analizar Factura con Gemini IA</span>
+          <span *ngIf="cargandoIa">⏳ Procesando con IA (Espere por favor)...</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PANEL DE RESULTADOS EXTRAÍDOS -->
+    <div class="card results-card" *ngIf="facturaAnalizada && !cargandoIa">
+      <div class="results-header">
+        <h3>🔍 Datos Extraídos de la Factura</h3>
+        <p>Verifica y asocia los materiales detectados por la IA en tu inventario antes de registrarlos.</p>
+      </div>
+
+      <div class="results-grid">
+        <div class="form-group">
+          <label>Proveedor de la Compra</label>
+          <div class="provider-selector-toggle">
+            <label class="checkbox-container">
+              <input type="checkbox" [(ngModel)]="crearProveedorNuevo">
+              ¿Registrar como nuevo proveedor?
+            </label>
+          </div>
+          <input 
+            *ngIf="crearProveedorNuevo" 
+            type="text" 
+            [(ngModel)]="proveedorNuevoNombre" 
+            placeholder="Nombre del nuevo proveedor"
+            class="form-control"
+          >
+          <select *ngIf="!crearProveedorNuevo" [(ngModel)]="facturaExtraida.id_proveedor_sugerido">
+            <option value="">-- Seleccionar Proveedor Existente --</option>
+            <option *ngFor="let p of proveedores" [value]="p.id_proveedor">{{ p.nombre }}</option>
           </select>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Fecha de la Orden</label>
-            <input type="date" [(ngModel)]="compra.fecha">
+            <label>Fecha de Factura</label>
+            <input type="date" [(ngModel)]="facturaExtraida.fecha">
           </div>
-
           <div class="form-group">
-            <label>Total Neto Estimado (Bs)</label>
-            <input type="number" [(ngModel)]="compra.total" placeholder="Ej: 5000">
+            <label>NIT / Código</label>
+            <input type="text" [(ngModel)]="facturaExtraida.nit" placeholder="NIT">
+          </div>
+          <div class="form-group">
+            <label>Monto Total Factura (Bs)</label>
+            <input type="number" [(ngModel)]="facturaExtraida.total" placeholder="Total">
           </div>
         </div>
+      </div>
 
-        <button class="btn-submit btn-orange" (click)="registrarCompra()">
-          🛒 Guardar Orden de Compra
+      <!-- Tabla de Materiales -->
+      <div class="table-container-ia">
+        <h4>Materiales Detectados en la Factura</h4>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 30%;">Material en Factura</th>
+              <th style="width: 35%;">Asociar en Inventario</th>
+              <th style="width: 10%; text-align: right;">Cantidad</th>
+              <th style="width: 12%; text-align: right;">Precio Unit.</th>
+              <th style="width: 13%; text-align: right;">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let det of facturaExtraida.detalles">
+              <td>
+                <strong>{{ det.material }}</strong>
+              </td>
+              <td>
+                <div class="material-association-block">
+                  <label class="checkbox-container mini-chk">
+                    <input type="checkbox" [(ngModel)]="det.crearNuevo">
+                    ¿Nuevo material en catálogo?
+                  </label>
+                  
+                  <input 
+                    *ngIf="det.crearNuevo" 
+                    type="text" 
+                    [(ngModel)]="det.nombreNuevo" 
+                    placeholder="Nombre del nuevo material"
+                    class="form-control-mini"
+                  >
+                  <select *ngIf="!det.crearNuevo" [(ngModel)]="det.id_material" class="select-control-mini">
+                    <option value="">-- Seleccionar Material Existente --</option>
+                    <option *ngFor="let m of materiales" [value]="m.id_material">
+                      {{ m.nombre }} (Stock: {{ m.stock }})
+                    </option>
+                  </select>
+                </div>
+              </td>
+              <td style="text-align: right;">
+                <input type="number" [(ngModel)]="det.cantidad" class="input-table-mini">
+              </td>
+              <td style="text-align: right;">
+                <input type="number" [(ngModel)]="det.precio" class="input-table-mini">
+              </td>
+              <td style="text-align: right; font-weight: bold; color: #ff7043;">
+                {{ (det.cantidad * det.precio) | number:'1.2-2' }} Bs
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="confirm-ia-zone">
+        <button class="btn-confirm-ia" (click)="confirmarRegistroCompraIa()">
+          💾 Registrar Factura en Obra e Incrementar Stock
         </button>
       </div>
     </div>
-
-    <!-- AGREGAR DETALLE (ITEMS) -->
-    <div class="card form-card">
-      <div class="form-header">
-        <h2>Detallar Items de la Compra</h2>
-        <p>Añade materiales y cantidades a las órdenes registradas.</p>
-      </div>
-
-      <div class="formulario">
-        <div class="form-group">
-          <label>Seleccionar Orden de Compra</label>
-          <select [(ngModel)]="detalle.id_compra">
-            <option value="">-- Seleccionar Orden --</option>
-            <option *ngFor="let c of compras" [value]="c.id_compra">
-              Orden #000{{ c.id_compra }} ({{ obtenerNombreProveedor(c.id_proveedor) }}) - {{ c.total }} Bs
-            </option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label>Seleccionar Material</label>
-          <select [(ngModel)]="detalle.id_material">
-            <option value="">-- Seleccionar Material --</option>
-            <option *ngFor="let m of materiales" [value]="m.id_material">
-              {{ m.nombre }} (Stock actual: {{ m.stock }})
-            </option>
-          </select>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label>Cantidad Solicitada</label>
-            <input type="number" [(ngModel)]="detalle.cantidad" placeholder="Cantidad">
-          </div>
-
-          <div class="form-group">
-            <label>Precio Unitario (Bs)</label>
-            <input type="number" [(ngModel)]="detalle.precio" placeholder="Precio">
-          </div>
-        </div>
-
-        <button class="btn-submit" (click)="registrarDetalleCompra()">
-          ➕ Agregar Material a la Orden
-        </button>
-      </div>
-    </div>
-
-    <!-- REGISTRAR PROVEEDOR -->
-    <div class="card form-card">
-      <div class="form-header">
-        <h2>Registrar Proveedor</h2>
-        <p>Agrega distribuidores y contactos oficiales para compras.</p>
-      </div>
-
-      <div class="formulario">
-        <div class="form-group">
-          <label>Nombre / Razón Social</label>
-          <input type="text" [(ngModel)]="proveedor.nombre" placeholder="Ej: Aceros Arequipa S.A.">
-        </div>
-
-        <div class="form-group">
-          <label>Contacto / Teléfono</label>
-          <input type="text" [(ngModel)]="proveedor.contacto" placeholder="Ej: Ing. Pedro - 71234567">
-        </div>
-
-        <button class="btn-submit" (click)="registrarProveedor()">
-          🏢 Guardar Proveedor
-        </button>
-      </div>
-    </div>
-
-    <!-- REGISTRAR MATERIAL -->
-    <div class="card form-card">
-      <div class="form-header">
-        <h2>Registrar Material</h2>
-        <p>Agrega nuevos items del catálogo de almacén.</p>
-      </div>
-
-      <div class="formulario">
-        <div class="form-group">
-          <label>Nombre del Material</label>
-          <input type="text" [(ngModel)]="material.nombre" placeholder="Ej: Cemento Warnes IP-30">
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label>Precio Referencial (Bs)</label>
-            <input type="number" [(ngModel)]="material.precio" placeholder="Precio">
-          </div>
-
-          <div class="form-group">
-            <label>Stock Inicial</label>
-            <input type="number" [(ngModel)]="material.stock" placeholder="Stock">
-          </div>
-        </div>
-
-        <button class="btn-submit" (click)="registrarMaterial()">
-          📦 Guardar Material
-        </button>
-      </div>
-    </div>
-
   </div>
 
 </div>

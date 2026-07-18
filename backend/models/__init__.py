@@ -13,3 +13,7 @@ from .avance_proyecto import AvanceProyecto
 from .avance_foto import AvanceFoto
 from .documento_proyecto import DocumentoProyecto
 from .cotizacion import Cotizacion
+from .seguridad_checklist import SeguridadChecklist
+from .equipamiento_entrega import EquipamientoEntrega
+from .registro_horas import RegistroHorasExtras
+from .incidencia import IncidenciaObra
